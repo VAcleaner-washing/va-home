@@ -25,8 +25,8 @@ const fixture={id:7,client_order_id:'TEST',customer_name:'Test',customer_email:'
    await page.evaluate(order=>window.testOrder.set(order),fixture);
    await page.locator('#editStatus').selectOption('cancelled');
    await page.locator('#adminConfirmDialog').waitFor({state:'visible'});
-   assert.equal(await page.locator('#adminConfirmCancel').innerText(),'Не скасовувати');
-   assert.equal(await page.locator('#adminConfirmAccept').innerText(),'Скасувати замовлення');
+   assert.equal((await page.locator('#adminConfirmCancel').textContent()).trim(),'Не скасовувати');
+   assert.equal((await page.locator('#adminConfirmAccept').textContent()).trim(),'Скасувати замовлення');
    const geometry=await page.locator('.admin2-confirm-actions').evaluate(el=>{const box=el.getBoundingClientRect();return [...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);const lines=[...range.getClientRects()].filter(x=>x.width>0);return {w:r.width,h:r.height,within:r.left>=box.left-1&&r.right<=box.right+1,textFits:lines.every(x=>x.left>=r.left-1&&x.right<=r.right+1&&x.top>=r.top-1&&x.bottom<=r.bottom+1)};});});
    assert.ok(geometry.every(b=>b.h>=48&&b.within&&b.textFits),JSON.stringify(geometry));
    await page.locator('#adminConfirmCancel').click();
@@ -35,12 +35,12 @@ const fixture={id:7,client_order_id:'TEST',customer_name:'Test',customer_email:'
    await page.locator('.admin-cancelled-shipping').waitFor({state:'visible'});
    assert.equal(await page.locator('#editTracking').count(),0);assert.equal(await page.locator('#syncDeliveryBtn').count(),0);
    assert.match(await page.locator('.admin-cancelled-shipping').innerText(),/20400000000123/);
-   assert.equal(await page.locator('#saveOrderBtn').innerText(),'Зберегти примітку');
+   assert.equal((await page.locator('#saveOrderBtn').textContent()).trim(),'Зберегти примітку');
    await page.locator('#editNote').fill('local note');await page.locator('#saveOrderBtn').click();
    assert.deepEqual(await page.evaluate(()=>window.testOrder.requests),[{action:'update',order_id:7,status:'cancelled'},{action:'update',order_id:7,admin_note:'local note'}]);
    await page.evaluate(order=>window.testOrder.set({...order,status:'shipped',payment_status:'paid'}),fixture);
    assert.equal(await page.locator('#editTracking').count(),1);assert.equal(await page.locator('#syncDeliveryBtn').count(),1);
-   assert.equal(await page.locator('#saveOrderBtn').innerText(),'Зберегти ТТН і примітку');
+   assert.equal((await page.locator('#saveOrderBtn').textContent()).trim(),'Зберегти ТТН і примітку');
    console.log(engine.name(),width,'PASS confirmation geometry, cancel/accept, note-only payload, restored active delivery controls');await page.close();
   }}finally{await browser.close()}
  }
