@@ -1,16 +1,14 @@
 {
-  "version": "16.4.19",
+  "version": "16.4.20",
   "channel": "Stable",
-  "name": "ADMIN PWA RESUME VIEWPORT HOTFIX",
+  "name": "MANAGER TELEGRAM CONTACT",
   "date": "2026-12-15",
-  "base": "16.4.18",
+  "base": "16.4.19",
   "changes": [
-    "Restores the full standalone mobile admin viewport after returning from the app switcher, including stale keyboard-sized dimensions.",
-    "Keeps the bottom navigation in the application grid and maintains safe-area spacing.",
-    "Rechecks viewport geometry on resume, focus, resize and orientation changes without reloading the current screen."
+    "Adds the authorized manager Telegram contact to public Contacts, mobile menu and footer.",
+    "Adds the clickable manager contact to admin Communication, with updated PWA cache references."
   ],
   "notes": [
-    "Admin-only viewport hotfix. No payment, database, auth, customer data, public storefront or VAcleaner logic change.",
-    "Native iPhone background/foreground behavior requires physical-device verification."
+    "No payment, order, database, authentication or customer-data changes. Instagram, email and phone remain unchanged."
   ]
 }

@@ -48,7 +48,7 @@
   "sameAs": ["https://instagram.com/va_home.aroma"]
 }
 </script>
-<meta content="16.4.18" name="va-home-release"/>
+<meta content="16.4.20" name="va-home-release"/>
 <style>
 .contact-page{background:#080806;color:var(--color-text)}
 .contact-hero{position:relative;min-height:clamp(560px,76vh,760px);display:flex;overflow:hidden;border-bottom:1px solid var(--border-hairline)}
@@ -66,9 +66,10 @@
 .contact-intro h2,.contact-details h2,.contact-final-cta h2{font-family:var(--font-display);font-weight:400;line-height:1.05}
 .contact-intro h2{font-size:clamp(2.5rem,4.8vw,5rem);margin-top:.65rem}
 .contact-intro>p{color:var(--color-text-muted);font-size:1.08rem;line-height:1.7;max-width:520px}
-.contact-cards{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border-hairline);border-bottom:1px solid var(--border-hairline)}
+.contact-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--border-hairline);border-bottom:1px solid var(--border-hairline)}
 .contact-card{position:relative;display:flex;min-height:310px;flex-direction:column;padding:2rem;border-right:1px solid var(--border-hairline);transition:background .35s ease,transform .35s ease}
-.contact-card:last-child{border-right:0}
+.contact-card:nth-child(2n){border-right:0}
+.contact-card:nth-child(-n+2){border-bottom:1px solid var(--border-hairline)}
 .contact-card:hover{background:linear-gradient(145deg,rgba(198,148,73,.08),rgba(255,255,255,.012));transform:translateY(-3px)}
 .contact-card__icon{width:46px;height:46px;border:1px solid rgba(198,148,73,.48);border-radius:50%;display:grid;place-items:center;color:var(--color-gold);margin-bottom:auto}
 .contact-card__icon svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
@@ -135,6 +136,7 @@
 <p class="contact-hero__lead">Підкажемо аромат для вашого простору, допоможемо з вибором або швидко перевіримо статус замовлення.</p>
 <div class="contact-hero__actions">
 <a class="btn btn--primary" href="https://instagram.com/va_home.aroma" rel="noopener noreferrer" target="_blank">Написати в Instagram</a>
+<a class="contact-hero__phone" href="https://t.me/AnanassyAnn" rel="noopener noreferrer" target="_blank">Telegram менеджера ↗</a>
 <a class="contact-hero__phone" href="tel:+380953919569">+38 (095) 391-9569</a>
 </div>
 </div>
@@ -147,7 +149,7 @@
 <p class="eyebrow">Зручний спосіб зв’язку</p>
 <h2>Оберіть, як вам зручно</h2>
 </div>
-<p>Менеджер відповідає щодня з 9:00 до 19:00. Найшвидше — в Instagram Direct.</p>
+<p>Менеджер відповідає щодня з 9:00 до 19:00. Напишіть нам в Instagram Direct або менеджеру в Telegram.</p>
 </div>
 <div class="contact-cards">
 <a class="contact-card reveal" href="https://instagram.com/va_home.aroma" rel="noopener noreferrer" target="_blank">
@@ -157,6 +159,13 @@
 <span class="contact-card__label">Instagram</span>
 <strong>@va_home.aroma</strong>
 <span class="contact-card__meta">Підбір аромату та швидкі питання</span>
+<span class="contact-card__arrow">↗</span>
+</a>
+<a class="contact-card reveal" href="https://t.me/AnanassyAnn" rel="noopener noreferrer" target="_blank">
+<span aria-hidden="true" class="contact-card__icon"><svg fill="none" viewBox="0 0 24 24"><path d="M3 11 21 4l-4 16-6-5-4 3v-5l10-6-12 5z"/></svg></span>
+<span class="contact-card__label">Telegram</span>
+<strong>Менеджер VA HOME</strong>
+<span class="contact-card__meta">Консультації та питання щодо замовлень</span>
 <span class="contact-card__arrow">↗</span>
 </a>
 <a class="contact-card reveal" href="tel:+380953919569">
@@ -225,14 +234,14 @@
 </section>
 </main>
 <div data-root="" id="site-footer"></div>
-<script defer="" src="js/config.js?v=16.4.18"></script>
+<script defer="" src="js/config.js?v=16.4.20"></script>
 <script defer="" src="js/supabase-api.js?v=16.4.18"></script>
 <script defer="" src="js/products.js?v=16.4.18"></script>
 <script defer="" src="js/scent-profile.js?v=16.4.18"></script>
 <script defer="" src="js/compare.js?v=16.4.18"></script>
 <script defer="" src="js/cart.js?v=16.4.18"></script>
 <script defer="" src="js/ratings.js?v=16.4.18"></script>
-<script defer="" src="js/main.js?v=16.4.18"></script>
+<script defer="" src="js/main.js?v=16.4.20"></script>
 <script defer="" src="js/motion.js?v=16.4.18"></script>
 <script defer="" src="/js/pwa.js?v=16.4.18"></script>
 </body>

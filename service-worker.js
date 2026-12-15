@@ -1,4 +1,4 @@
-const VERSION = "16.4.18";
+const VERSION = "16.4.20";
 const CACHE_REVISION = "v16";
 const CACHE_PREFIX = "vahome-";
 const STATIC_CACHE = `${CACHE_PREFIX}static-${VERSION}-${CACHE_REVISION}`;
@@ -25,6 +25,7 @@ const PRIVATE_ROUTES = [
 const LIVE_FILES = new Set([
   "/release.json",
   "/js/config.js",
+  "/js/main.js",
   "/js/supabase-api.js",
   "/js/products.js",
   "/js/catalog.js",

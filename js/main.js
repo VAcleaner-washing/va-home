@@ -78,6 +78,7 @@
           <a href="mailto:vahome.aroma@gmail.com">Email</a>
           <a href="${root}guides/yak-korystuvatis-dyfuzorom.html">Догляд за ароматом</a>
           <a href="https://instagram.com/va_home.aroma" target="_blank" rel="noopener">Instagram</a>
+          <a href="https://t.me/AnanassyAnn" target="_blank" rel="noopener noreferrer">Telegram менеджера</a>
         </div>
       </div>
     `;
@@ -153,6 +154,7 @@
             <h3 class="footer-col__title">Зв’язок</h3>
             <ul>
               <li><a href="https://instagram.com/va_home.aroma" target="_blank" rel="noopener">Instagram ↗</a></li>
+              <li><a href="https://t.me/AnanassyAnn" target="_blank" rel="noopener noreferrer">Telegram менеджера ↗</a></li>
               <li><a href="tel:+380953919569">+38 (095) 391-9569</a></li>
               <li><a href="mailto:vahome.aroma@gmail.com">vahome.aroma@gmail.com</a></li>
             </ul>
