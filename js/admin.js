@@ -90,10 +90,10 @@ async function fetchWithTimeout(url,options={},timeoutMs=ADMIN_READ_TIMEOUT_MS){
 async function adminFunctionRequest(path,body){let token=await getAdminAccessToken();const send=async()=>{const response=await fetchWithTimeout(`${cfg.url}/functions/v1/${path}`,{method:"POST",headers:{Authorization:`Bearer ${token}`,apikey:cfg.publishableKey,"Content-Type":"application/json"},body:JSON.stringify(body)});const payload=await response.json().catch(()=>({}));return{response,payload};};let packet=await send();if(packet.response.status===401){try{await refreshAdminSession({force:true});token=await getAdminAccessToken();packet=await send();}catch(error){if(String(error?.code||"")==="SESSION_EXPIRED"){showLogin("Адмінська сесія завершилася. Увійдіть повторно.");throw error;}throw makeAdminError("TEMPORARY_AUTH","Supabase тимчасово не підтверджує сесію",error);}}if(packet.response.status===401)throw makeAdminError("TEMPORARY_AUTH","Supabase тимчасово не підтверджує сесію");if(!packet.response.ok)throw new Error(String(packet.payload.error||`HTTP_${packet.response.status}`));return packet.payload;}
 function highlightMatch(value,query){const text=String(value??""),needle=String(query||"").trim();if(!needle)return esc(text);const i=text.toLowerCase().indexOf(needle.toLowerCase());if(i<0)return esc(text);return `${esc(text.slice(0,i))}<mark>${esc(text.slice(i,i+needle.length))}</mark>${esc(text.slice(i+needle.length))}`;}
 let confirmResolver=null;
-function premiumConfirm({title="Підтвердити дію?",text="",confirmLabel="Підтвердити",kicker="Підтвердження",tone="default"}={}){
+function premiumConfirm({title="Підтвердити дію?",text="",confirmLabel="Підтвердити",cancelLabel="Скасувати",kicker="Підтвердження",tone="default"}={}){
   const dialog=$("#adminConfirmDialog");if(!dialog)return Promise.resolve(window.confirm(text||title));
   if(confirmResolver){confirmResolver(false);confirmResolver=null;}
-  $("#adminConfirmTitle").textContent=title;$("#adminConfirmText").textContent=text;$("#adminConfirmKicker").textContent=kicker;$("#adminConfirmAccept").textContent=confirmLabel;dialog.dataset.tone=tone;
+  $("#adminConfirmTitle").textContent=title;$("#adminConfirmText").textContent=text;$("#adminConfirmKicker").textContent=kicker;$("#adminConfirmAccept").textContent=confirmLabel;$("#adminConfirmCancel").textContent=cancelLabel;dialog.dataset.tone=tone;
   if(!dialog.open)dialog.showModal();
   return new Promise(resolve=>{confirmResolver=resolve;});
 }
@@ -503,7 +503,7 @@ function orderTimelinePanel(){
 function renderOrderDialog({loading=false}={}){
   if(!activeOrder)return;
   if(loading){$("#orderDialogContent").innerHTML='<div class="admin-dialog__body"><div class="admin-order-loading"><span></span><p>Збираємо дані замовлення…</p></div></div>';return;}
-  const items=Array.isArray(activeOrder.items)?activeOrder.items:[],cardPayment=isCardOrder(activeOrder),guidance=orderGuidance(activeOrder),displayedStatus=effectiveOrderStatus(activeOrder);
+  const items=Array.isArray(activeOrder.items)?activeOrder.items:[],cardPayment=isCardOrder(activeOrder),guidance=orderGuidance(activeOrder),displayedStatus=effectiveOrderStatus(activeOrder),cancelled=displayedStatus==="cancelled";
   $("#orderDialogContent").innerHTML=`<div class="admin-dialog__body admin-order-view">
     <header class="admin-order-hero">
       <img class="admin-order-hero__photo" src="/images/pages/delivery-cta.webp" alt="Пакування VA HOME" width="1672" height="941" loading="eager">
@@ -520,20 +520,20 @@ function renderOrderDialog({loading=false}={}){
       <div class="admin-detail"><span>Телефон</span><strong>${esc(activeOrder.customer_phone)}</strong><button type="button" data-copy="${esc(activeOrder.customer_phone)}" data-copy-label="Телефон скопійовано">Копіювати</button></div>
       <div class="admin-detail"><span>Email</span><strong>${esc(activeOrder.customer_email)}</strong><button type="button" data-copy="${esc(activeOrder.customer_email)}" data-copy-label="Email скопійовано">Копіювати</button></div>
       <div class="admin-detail admin-detail--wide"><span>Доставка</span><strong>${esc(activeOrder.delivery_method||"Нова пошта")}</strong><p>${esc([activeOrder.customer_city,activeOrder.delivery_details].filter(Boolean).join(", ")||"Дані доставки не вказані")}</p></div>
-      ${activeOrder.tracking_number?`<div class="admin-detail admin-detail--wide admin-delivery-live"><span>Нова пошта</span><strong>${esc(activeOrder.nova_poshta_status_text||"Очікуємо першу автоматичну перевірку")}</strong><p>${activeOrder.nova_poshta_checked_at?`Оновлено ${esc(date(activeOrder.nova_poshta_checked_at))}`:"Перевіряємо кожні 30 хвилин після відправлення."}</p></div>`:""}
+      ${activeOrder.tracking_number&&!cancelled?`<div class="admin-detail admin-detail--wide admin-delivery-live"><span>Нова пошта</span><strong>${esc(activeOrder.nova_poshta_status_text||"Очікуємо першу автоматичну перевірку")}</strong><p>${activeOrder.nova_poshta_checked_at?`Оновлено ${esc(date(activeOrder.nova_poshta_checked_at))}`:"Перевіряємо кожні 30 хвилин після відправлення."}</p></div>`:""}
       <div class="admin-detail"><span>Персональні пропозиції</span><strong>${activeOrder.marketing_consent?"Згода надана":"Без згоди"}</strong></div>
     </div></section>
     <section class="admin-order-section"><div class="admin-order-section__head"><div><p class="eyebrow">Склад замовлення</p><h3>${items.length} ${items.length===1?"позиція":"позиції"}</h3></div></div><div class="admin-items admin-items--premium">${items.map(item=>{const image=itemImage(item),selections=itemSelections(item);return `<article class="admin-item admin-item--premium">${image?`<img src="${esc(image)}" alt="" loading="lazy">`:""}<div><strong>${esc(item.name||item.id||"Товар")} × ${esc(item.quantity||1)}</strong>${selections.length?`<small>Обрано: ${selections.map(esc).join(" · ")}</small>`:""}</div><span>${money(item.line_total)}</span></article>`;}).join("")}</div>${activeOrder.discount_amount?`<div class="admin-order-discount"><span>Промокод ${esc(activeOrder.promo_code||"")}</span><strong>−${money(activeOrder.discount_amount)}</strong></div>`:""}</section>
     ${orderPaymentPanel()}
     ${cardPayment?orderTimelinePanel():""}
-    <section class="admin-order-section admin-order-management"><div class="admin-order-section__head"><div><p class="eyebrow">Керування</p><h3>Статус і відправлення</h3></div></div><div class="admin-actions">
+    <section class="admin-order-section admin-order-management"><div class="admin-order-section__head"><div><p class="eyebrow">Керування</p><h3>${cancelled?"Статус і примітка":"Статус і відправлення"}</h3></div></div><div class="admin-actions">
       <label class="admin-field">Статус замовлення<select id="editStatus">${orderStatusOptions(activeOrder)}</select><small>${cardPayment?"Етапи залежать від підтвердженого статусу банку. ":""}Зміна статусу зберігається одразу.</small></label>
       <label class="admin-field">Статус оплати<select id="editPayment" ${cardPayment?"disabled":""}>${cardPayment?`<option>${esc(paymentStatusLabels[activeOrder.payment_status]||activeOrder.payment_status)}</option>`:manualPaymentOptions(activeOrder)}</select>${cardPayment?"<small>Статус змінює лише plata by mono.</small>":"<small>Підтверджуйте оплату тільки після фактичного надходження.</small>"}</label>
       <label class="admin-field">Спосіб оплати<select id="editPaymentMethod" ${cardPayment?"disabled":""}><option value="bank_transfer" ${activeOrder.payment_method==="bank_transfer"?"selected":""}>На рахунок</option><option value="cash_on_delivery" ${activeOrder.payment_method==="cash_on_delivery"?"selected":""}>При отриманні</option>${cardPayment?'<option value="card_online" selected>Карткою онлайн</option>':""}</select>${cardPayment?"<small>Спосіб зафіксований платіжним замовленням.</small>":""}</label>
-      <label class="admin-field">ТТН<input id="editTracking" value="${esc(activeOrder.tracking_number||"")}" placeholder="Номер ТТН"><small>Клієнт побачить номер у своєму кабінеті.</small></label>
-      ${activeOrder.status==="shipped"&&activeOrder.tracking_number?`<div class="admin-delivery-sync"><div><strong>Автоматичне відстеження активне</strong><small>Після отримання Нова пошта змінить статус на «Доставлено» й клієнту піде лист.</small></div><button id="syncDeliveryBtn" class="btn btn-secondary" type="button">Перевірити зараз</button></div>`:""}
+      ${cancelled?`<div class="admin-field admin-field--wide admin-cancelled-shipping"><strong>Замовлення скасовано</strong><small>Нове відправлення недоступне.</small>${activeOrder.tracking_number?`<span>Попередня ТТН: <strong>${esc(activeOrder.tracking_number)}</strong></span>`:""}</div>`:`<label class="admin-field">ТТН<input id="editTracking" value="${esc(activeOrder.tracking_number||"")}" placeholder="Номер ТТН"><small>Клієнт побачить номер у своєму кабінеті.</small></label>`}
+      ${!cancelled&&activeOrder.status==="shipped"&&activeOrder.tracking_number?`<div class="admin-delivery-sync"><div><strong>Автоматичне відстеження активне</strong><small>Після отримання Нова пошта змінить статус на «Доставлено» й клієнту піде лист.</small></div><button id="syncDeliveryBtn" class="btn btn-secondary" type="button">Перевірити зараз</button></div>`:""}
       <label class="admin-field admin-field--wide">Коментар адміністратора<textarea id="editNote" placeholder="Внутрішня примітка — клієнт її не бачить">${esc(activeOrder.admin_note||"")}</textarea></label>
-      <div class="admin-actions__buttons"><button id="resendStatusEmailBtn" class="btn btn-secondary" type="button">Надіслати лист повторно</button><button id="saveOrderBtn" class="btn btn-primary" type="button">Зберегти ТТН і примітку</button></div>
+      <div class="admin-actions__buttons"><button id="resendStatusEmailBtn" class="btn btn-secondary" type="button">Надіслати лист повторно</button><button id="saveOrderBtn" class="btn btn-primary" type="button">${cancelled?(cardPayment?"Зберегти примітку":"Зберегти оплату і примітку"):"Зберегти ТТН і примітку"}</button></div>
     </div></section>
   </div>`;
   $("#saveOrderBtn").addEventListener("click",saveOrder);
@@ -567,7 +567,7 @@ async function saveOrderStatusImmediately(){
   if(isCardOrder(activeOrder)&&!canSetOrderStatus(activeOrder,nextStatus)){select.value=previousStatus;return toast("Цей етап недоступний для поточного статусу карткової оплати","warning");}
   if(nextStatus==="paid"&&isCardOrder(activeOrder)){select.value=previousStatus;return toast("Карткову оплату підтверджує тільки plata by mono","warning");}
   if(nextStatus==="paid"&&!isCardOrder(activeOrder)&&!(await premiumConfirm({title:"Оплату отримано?",text:"Підтверджуйте лише після фактичного зарахування коштів.",confirmLabel:"Так, оплату отримано"}))){select.value=previousStatus;return;}
-  if(nextStatus==="cancelled"&&!(await premiumConfirm({title:"Скасувати замовлення?",text:"Статус зміниться на «Скасовано». Для активної карткової оплати діють додаткові серверні обмеження.",confirmLabel:"Скасувати замовлення",tone:"danger"}))){select.value=previousStatus;return;}
+  if(nextStatus==="cancelled"&&!(await premiumConfirm({title:"Скасувати замовлення?",text:"Статус зміниться на «Скасовано». Для активної карткової оплати діють додаткові серверні обмеження.",confirmLabel:"Скасувати замовлення",cancelLabel:"Не скасовувати",tone:"danger"}))){select.value=previousStatus;return;}
   select.disabled=true;
   const payload={action:"update",order_id:activeOrder.id,status:nextStatus};
   if(nextStatus==="paid"&&!isCardOrder(activeOrder))payload.payment_status="paid";
@@ -611,8 +611,11 @@ async function syncDeliveryStatus(){
 }
 async function saveOrder(){
   if(!activeOrder)return;
-  const nextStatus=$("#editStatus").value;if(isCardOrder(activeOrder)&&!canSetOrderStatus(activeOrder,nextStatus))return toast("Цей етап недоступний для поточного статусу карткової оплати","warning");
-  const payload={action:"update",order_id:activeOrder.id,status:nextStatus,tracking_number:$("#editTracking").value.trim()||null,admin_note:$("#editNote").value.trim()||null};
+  const cancelled=effectiveOrderStatus(activeOrder)==="cancelled";
+  const nextStatus=cancelled?"cancelled":$("#editStatus").value;
+  if(!cancelled&&isCardOrder(activeOrder)&&!canSetOrderStatus(activeOrder,nextStatus))return toast("Цей етап недоступний для поточного статусу карткової оплати","warning");
+  const payload={action:"update",order_id:activeOrder.id,admin_note:$("#editNote").value.trim()||null};
+  if(!cancelled){payload.status=nextStatus;payload.tracking_number=$("#editTracking").value.trim()||null;}
   if(!isCardOrder(activeOrder)){
     const nextPayment=$("#editPayment").value;
     if(nextPayment==="paid"&&activeOrder.payment_status!=="paid"&&!(await premiumConfirm({title:"Оплату отримано?",text:"Підтверджуйте лише після фактичного зарахування коштів.",confirmLabel:"Так, оплату отримано"})))return;

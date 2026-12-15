@@ -2931,3 +2931,14 @@ body.admin-body:has(.admin2-expense-dialog[open]) .admin2-main{overflow-y:hidden
     max-height:calc(var(--admin-app-height,100dvh) * .58);
   }
 }
+
+/* v16.4.21 — confirmation buttons and cancelled-order shipping state */
+.admin2-confirm-dialog{height:auto;margin:auto;max-height:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow:auto}
+.admin2-confirm-actions .btn{min-width:0;max-width:100%;height:auto;min-height:48px;padding:10px 14px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;text-align:center}
+.admin-cancelled-shipping{padding:12px 14px;border:1px solid rgba(201,154,83,.16);border-radius:8px;gap:5px}
+.admin-cancelled-shipping span{overflow-wrap:anywhere}
+@media(max-width:560px){
+  .admin2-confirm-dialog{width:calc(100% - 30px);border-radius:16px}
+  .admin2-confirm-actions{grid-template-columns:minmax(0,1fr)}
+  .admin2-confirm-actions .btn{width:100%}
+}
