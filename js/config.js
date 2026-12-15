@@ -16,8 +16,8 @@ const SITE_CONFIG = {
 
   // Telegram remains available as a customer contact channel.
   telegram: {
-    username: "vahome_aroma",
-    url: "https://t.me/vahome_aroma"
+    username: "AnanassyAnn",
+    url: "https://t.me/AnanassyAnn"
   },
 
   contacts: {

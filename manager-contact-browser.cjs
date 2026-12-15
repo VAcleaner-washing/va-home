@@ -1,0 +1,20 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright');
+const main=fs.readFileSync('js/main.js','utf8');
+const start=main.indexOf('  function renderHeader('),end=main.indexOf('  function ',main.indexOf('  function renderFooter(',start)+20);
+const helpers=main.slice(main.indexOf('  const NAV_ITEMS'),start);
+const admin=fs.readFileSync('js/admin.js','utf8');
+const render=admin.slice(admin.indexOf('function renderSettings(){'),admin.indexOf('function auditEntityLabel'));
+const url='https://t.me/AnanassyAnn';
+const css=fs.readFileSync('css/core.css','utf8')+'\n'+fs.readFileSync('css/site-info.css','utf8');
+const contacts=fs.readFileSync('contacts.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'').replace('</head>','<style>'+css+'</style></head>');
+(async()=>{for(const engine of [chromium,webkit]){const b=await engine.launch();try{for(const width of [320,390,1280]){
+ const p=await b.newPage({viewport:{width,height:900}});await p.route('**/*',r=>r.abort());await p.setContent(contacts);
+ await p.evaluate('(()=>{'+helpers+main.slice(start,end)+';document.querySelector("#site-header").innerHTML=renderHeader("","contacts");document.querySelector("#site-footer").innerHTML=renderFooter("");document.querySelectorAll(".reveal").forEach(e=>e.classList.add("is-visible"));})()');
+ const card=p.locator('.contact-card[href="'+url+'"]');assert.equal(await card.count(),1);assert.equal(await card.locator('strong').innerText(),'Менеджер VA HOME');assert.equal(await p.locator('.footer-col--contact a[href="'+url+'"]').count(),1);assert.equal(await p.locator('.mobile-menu__footer a[href="'+url+'"]').count(),1);
+ let g=await card.evaluate(e=>({width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right,scroll:e.scrollWidth,client:e.clientWidth}));assert.ok(g.right<=width+1&&g.scroll<=g.client+2,JSON.stringify(g));
+ await p.setContent('<style>'+fs.readFileSync('css/site-admin.css','utf8')+'</style><div id="settingsGrid"></div>');
+ await p.evaluate('(()=>{const $=s=>document.querySelector(s),paymentSettings=[],orders=[],repeatCampaigns=[],esc=x=>x,shortDate=()=>"—",renderAdminAudit=()=>{},refreshPushSettings=()=>Promise.resolve();'+render+';renderSettings()})()');
+ const a=p.locator('#settingsGrid a[href="'+url+'"]');assert.equal(await a.count(),1);assert.equal(await a.innerText(),'@AnanassyAnn ↗');assert.equal(await a.getAttribute('target'),'_blank');
+ console.log(engine.name(),width,'PASS contacts, footer/menu, admin link');await p.close();
+ }}finally{await b.close()}}})().catch(e=>{console.error(e);process.exitCode=1});

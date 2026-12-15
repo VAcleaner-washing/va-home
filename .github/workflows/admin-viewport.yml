@@ -6,6 +6,10 @@ on:
       - 'css/site-admin.css'
       - 'js/admin.js'
       - 'admin-viewport*'
+      - 'manager-contact*'
+      - 'contacts.html'
+      - 'js/main.js'
+      - 'js/config.js'
       - '.github/workflows/admin-viewport.yml'
   workflow_dispatch:
 permissions:
@@ -23,3 +27,4 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.58.2
       - run: npx playwright install --with-deps chromium webkit
       - run: node admin-viewport-browser.cjs
+      - run: node manager-contact-browser.cjs
