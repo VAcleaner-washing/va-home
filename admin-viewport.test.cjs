@@ -42,5 +42,5 @@ test('CSS puts nav in normal app grid only in standalone mobile; cache URLs matc
  const css=fs.readFileSync(__dirname+'/css/site-admin.css','utf8'),html=fs.readFileSync(__dirname+'/admin/index.html','utf8'),worker=fs.readFileSync(__dirname+'/admin/service-worker.js','utf8');
  assert.match(css,/\.admin-body\.admin-standalone-viewport \.admin2-app\{\s*position:relative;display:grid;grid-template-rows:minmax\(0,1fr\) auto/);
  assert.match(css,/\.admin-body\.admin-standalone-viewport \.admin2-mobile-nav\{\s*position:relative;inset:auto/);
- for(const [path,version] of [['/css/site-admin.css','16.4.19'],['/js/admin.js','16.4.20'],['/admin/pwa.js','16.4.20'],['/js/config.js','16.4.20']]){assert.ok(html.includes(path+'?v='+version));assert.ok(worker.includes(path+'?v='+version))}
+ for(const [path,version] of [['/css/site-admin.css','16.4.21'],['/js/admin.js','16.4.21'],['/admin/pwa.js','16.4.21'],['/js/config.js','16.4.20']]){assert.ok(html.includes(path+'?v='+version));assert.ok(worker.includes(path+'?v='+version))}
 });
