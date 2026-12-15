@@ -14,7 +14,7 @@ html=html.replace('</head>','<style>'+css+'</style></head>');
     const page=await browser.newPage({viewport:{width,height:956},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
     await page.route('**/*',r=>r.abort());await page.setContent(html);
     await page.evaluate(()=>{document.getElementById('loginView')?.setAttribute('hidden','');Object.defineProperty(navigator,'standalone',{value:true});Object.defineProperty(window.screen,'width',{value:innerWidth});Object.defineProperty(window.screen,'height',{value:956})});
-    await page.evaluate(init+'\ninitAdminStandaloneViewport();');
+    await page.evaluate('(()=>{'+init+'\ninitAdminStandaloneViewport();})()');
     const geometry=()=>page.evaluate(()=>{const nav=document.querySelector('.admin2-mobile-nav').getBoundingClientRect(),main=document.querySelector('.admin2-main').getBoundingClientRect();return {bottom:nav.bottom,top:nav.top,mainBottom:main.bottom,position:getComputedStyle(document.querySelector('.admin2-mobile-nav')).position}});
     const initial=await geometry();assert.equal(initial.position,'relative');assert.ok(Math.abs(initial.bottom-956)<=1,JSON.stringify(initial));assert.ok(initial.mainBottom<=initial.top+1);
     await page.evaluate(()=>{Object.defineProperty(window,'innerHeight',{configurable:true,value:590});Object.defineProperty(document.documentElement,'clientHeight',{configurable:true,value:590});Object.defineProperty(window.visualViewport,'height',{configurable:true,value:590});window.dispatchEvent(new Event('pageshow'));});
