@@ -1151,7 +1151,7 @@ const cards=[
   `<article class="admin2-setting-card"><span>Доставка</span><h3>Нова пошта</h3><div class="admin2-setting-line"><span>Стандартна відправка</span><strong>1–2 робочі дні</strong></div><div class="admin2-setting-line"><span>Безкоштовна доставка</span><strong>від 1500 грн</strong></div><div class="admin2-setting-line"><span>Останнє замовлення</span><strong>${latest?shortDate(latest.created_at):"—"}</strong></div></article>`,
   `<article class="admin2-setting-card"><span>Комунікація</span><h3>VA HOME</h3><div class="admin2-setting-line"><span>Менеджер</span><strong>09:00–19:00</strong></div><div class="admin2-setting-line"><span>Email</span><strong>vahome.aroma@gmail.com</strong></div><div class="admin2-setting-line"><span>Автоматизація повторних</span><strong>${repeatCampaigns.length?"Працює":"Очікує даних"}</strong></div></article>`,
   `<article class="admin2-setting-card" id="pushSettingsCard"><span>Push / PWA</span><h3>Сповіщення адміністратора</h3><div class="admin2-setting-line"><span>Стан</span><strong>Перевіряємо…</strong></div></article>`,
-  `<article class="admin2-setting-card"><span>Безпека</span><h3>Адмін-доступ</h3><div class="admin2-setting-line"><span>Allowlist</span><strong>Supabase RLS</strong></div><div class="admin2-setting-line"><span>Сесія</span><strong>Авторизована</strong></div><div class="admin2-setting-line"><span>Реліз</span><strong>v16.4.18 · Operations</strong></div></article>`
+  `<article class="admin2-setting-card"><span>Безпека</span><h3>Адмін-доступ</h3><div class="admin2-setting-line"><span>Allowlist</span><strong>Supabase RLS</strong></div><div class="admin2-setting-line"><span>Сесія</span><strong>Авторизована</strong></div><div class="admin2-setting-line"><span>Реліз</span><strong>v16.4.19 · Operations</strong></div></article>`
 ];
 host.innerHTML=cards.join("");
 renderAdminAudit();
@@ -1444,6 +1444,53 @@ function setAdminMobileSearch(open,{focus=true,clear=false}={}){
   if(focus&&input)requestAnimationFrame(()=>input.focus({preventScroll:true}));
 }
 
+// Standalone iOS can return from the app switcher with a stale keyboard-sized
+// layout viewport. Keep the shell in normal flow and recover its full height
+// without reloading, blurring inputs, changing the active view or touching data.
+function initAdminStandaloneViewport(){
+  const root=document.body,viewport=window.visualViewport;
+  const mobile=window.matchMedia("(max-width: 820px)");
+  const standalone=window.matchMedia("(display-mode: standalone)");
+  let stableHeight=0,lastWidth=0,lastScreenHeight=0,timers=[];
+  const editable=()=>document.activeElement?.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),textarea,[contenteditable=true]")===true;
+  const sync=()=>{
+    if(document.hidden)return;
+    const active=mobile.matches&&(navigator.standalone===true||standalone.matches);
+    root.classList.toggle("admin-standalone-viewport",active);
+    if(!active){root.style.removeProperty("--admin-app-height");stableHeight=0;lastWidth=0;lastScreenHeight=0;return;}
+    const width=window.innerWidth,screenHeight=window.screen.height;
+    if(width!==lastWidth||screenHeight!==lastScreenHeight){stableHeight=0;lastWidth=width;lastScreenHeight=screenHeight;}
+    const visible=viewport&&Math.abs(viewport.scale-1)<.02?viewport.height:0;
+    const layout=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0);
+    const full=Math.max(layout,visible);
+    if(!Number.isFinite(full)||full<=0)return;
+    const iphone=/iPhone|iPod/.test(navigator.userAgent)&&Math.abs(window.screen.width-width)<4&&screenHeight>0;
+    const keyboard=editable()&&visible>0&&visible<(stableHeight||Math.max(layout,iphone?screenHeight:0))-120;
+    if(!keyboard&&(!iphone||full>=screenHeight-120))stableHeight=full;
+    // Use the last healthy height for this orientation during transient resume.
+    // Only fullscreen iPhone gets the screen-height fallback on a stale cold start.
+    const recovered=iphone&&full<screenHeight-120?(stableHeight||screenHeight):full;
+    const height=Math.round(keyboard?visible:recovered);
+    if(root.style.getPropertyValue("--admin-app-height")!==height+"px")root.style.setProperty("--admin-app-height",height+"px");
+  };
+  const recover=()=>{
+    timers.forEach(clearTimeout);timers=[];
+    if(document.hidden)return;
+    sync();
+    timers=[80,250,650,1200].map(delay=>setTimeout(sync,delay));
+  };
+  window.addEventListener("resize",sync);
+  window.addEventListener("orientationchange",recover);
+  window.addEventListener("pageshow",recover);
+  window.addEventListener("focus",recover);
+  document.addEventListener("visibilitychange",recover);
+  document.addEventListener("focusin",sync);
+  document.addEventListener("focusout",recover);
+  viewport?.addEventListener("resize",sync);
+  mobile.addEventListener?.("change",recover);
+  standalone.addEventListener?.("change",recover);
+  recover();
+}
 function initManualViewport(){
   const dialog=$("#manualOrderDialog"),viewport=window.visualViewport;
   if(!dialog||!viewport)return;
@@ -1459,6 +1506,7 @@ function initManualViewport(){
   dialog.addEventListener("close",()=>{dialog.classList.remove("has-keyboard");dialog.style.removeProperty("--manual-visible-height");dialog.style.removeProperty("--manual-visible-top");});
 }
 function bind(){
+  initAdminStandaloneViewport();
   initManualViewport();
   initAdmin2Selects();
   $("#adminMobileSearchTrigger")?.addEventListener("click",()=>{const wrap=$("#adminGlobalSearchWrap");setAdminMobileSearch(!wrap?.classList.contains("is-mobile-open"));});
