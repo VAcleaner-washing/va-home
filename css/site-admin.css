@@ -2954,3 +2954,20 @@ body.admin-body:has(.admin2-expense-dialog[open]) .admin2-main{overflow-y:hidden
 .admin-body #orderDialog .admin-detail-copy-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;min-width:0}
 .admin-body #orderDialog .admin-detail-copy-row strong{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .admin-body #orderDialog .admin-detail-copy-row .admin-detail-copy{display:grid;place-items:center;min-width:44px;min-height:44px;margin:0;padding:0}
+
+/* Mobile Orders: hide optional controls until their independent disclosure opens. */
+.admin-body .admin-order-mobile-controls,.admin-body #orderClearSearch,.admin-body #orderClearFilters{display:none}
+.admin-body .admin-order-search-group{display:contents}
+@media(max-width:767px){
+  .admin-body .admin-order-mobile-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .admin-body .admin-order-mobile-controls button,.admin-body #orderClearSearch,.admin-body #orderClearFilters{min-width:0;min-height:44px;border:1px solid #494136;border-radius:9px;background:#15120e;color:#e8dfd1;padding:6px 8px}
+  .admin-body .admin-order-mobile-controls button{display:flex;align-items:center;justify-content:center;gap:7px}
+  .admin-body .admin-order-mobile-controls button[aria-expanded="true"]{border-color:#b98c51;color:#ffe0a9;background:#251b10}
+  .admin-body .admin-order-mobile-controls button span{color:#ffe0a9}
+  .admin-body #ordersTab:not(.order-filters-open) #orderFocusFilters,.admin-body #ordersTab:not(.order-filters-open) #orderToolbar>:not(#orderSearchGroup),.admin-body #ordersTab:not(.order-search-open) #orderSearchGroup{display:none!important}
+  .admin-body #ordersTab:not(.order-search-open):not(.order-filters-open) #orderToolbar{display:none}
+  .admin-body .admin-order-search-group{display:flex;align-items:center;gap:8px;grid-column:1/-1;min-width:0}
+  .admin-body #orderSearch{width:100%;min-width:0}
+  .admin-body #orderClearSearch:not([hidden]){display:block;flex:0 0 44px}
+  .admin-body #orderClearFilters:not([hidden]){display:block;grid-column:1/-1}
+}

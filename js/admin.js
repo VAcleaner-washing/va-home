@@ -425,11 +425,32 @@ function orderSort(rows){
     return orderPriority(b)-orderPriority(a)||new Date(b.created_at)-new Date(a.created_at);
   });
 }
+function syncOrderMobileControls(){
+  const search=$("#orderSearch"),status=$("#orderStatusFilter"),sort=$("#orderSort");
+  const query=Boolean(search?.value.trim());
+  const count=Number(currentOrderSmartFilter!=="all")+Number(Boolean(status?.value))+Number(Boolean(sort?.value&&sort.value!=="priority"));
+  const badge=$("#orderFilterCount"),dot=$("#orderSearchActive"),clearSearch=$("#orderClearSearch"),clearFilters=$("#orderClearFilters");
+  if(badge){badge.textContent=String(count);badge.hidden=!count;}
+  if(dot)dot.hidden=!query;
+  if(clearSearch)clearSearch.hidden=!query;
+  if(clearFilters)clearFilters.hidden=!count;
+}
+function toggleOrderMobileControl(kind,{close=false}={}){
+  const pane=$("#ordersTab"),button=$(kind==="search"?"#orderToggleSearch":"#orderToggleFilters");
+  if(!pane||!button||!window.matchMedia("(max-width: 767px)").matches)return;
+  const opened=button.getAttribute("aria-expanded")==="true";
+  const next=!close&&!opened;
+  button.setAttribute("aria-expanded",String(next));
+  pane.classList.toggle(kind==="search"?"order-search-open":"order-filters-open",next);
+  if(kind==="search"&&next)$("#orderSearch")?.focus();
+  if(close&&opened)button.focus();
+}
 function renderOrders(){
   renderStats();
   const statusFilter=$("#orderStatusFilter");
   for(const option of statusFilter.options)option.disabled=option.hidden=Boolean(option.value)&&(["completed","cancelled"].includes(option.value)!==(currentOrderScope==="archive"));
   if(statusFilter.selectedOptions[0]?.hidden)statusFilter.value="";
+  syncOrderMobileControls();
   const q=$("#orderSearch").value.trim().toLowerCase(),filter=statusFilter.value;
   let list=orderScopeRows(orders,currentOrderScope).filter(o=>smartFilterMatch(o,currentOrderSmartFilter)&&(!filter||orderListStatus(o)===filter)&&(!q||[o.client_order_id,o.customer_name,o.customer_phone,o.customer_email,o.customer_city,o.delivery_details,orderItemSummary(o)].join(" ").toLowerCase().includes(q)));
   list=orderSort(list);
@@ -1581,6 +1602,20 @@ function bind(){
   });
   $("#logoutBtn").addEventListener("click",async()=>{clearAdminSnapshot();clearVerifiedAdmin();currentAdminUserId="";adminDataReady=false;lastSuccessfulSyncAt=0;resetAdminRecovery();await sb.auth.signOut({scope:"local"}).catch(()=>{});showLogin();});
   $("#refreshBtn").addEventListener("click",()=>loadAll().catch(()=>{}));installAdminRecoveryEvents();startAdminAutoSync();
+  $("#orderToggleSearch")?.addEventListener("click",()=>toggleOrderMobileControl("search"));
+  $("#orderToggleFilters")?.addEventListener("click",()=>toggleOrderMobileControl("filters"));
+  $("#orderClearSearch")?.addEventListener("click",()=>{$("#orderSearch").value="";renderOrders();$("#orderSearch").focus();});
+  $("#orderClearFilters")?.addEventListener("click",()=>{
+    currentOrderSmartFilter="all";$("#orderStatusFilter").value="";$("#orderSort").value="priority";renderOrders();$("#orderToggleFilters")?.focus();
+  });
+  $("#ordersTab")?.addEventListener("keydown",event=>{
+    if(event.key!=="Escape")return;
+    if(event.target.closest("#orderSearchGroup")&&$("#orderToggleSearch")?.getAttribute("aria-expanded")==="true"){
+      event.preventDefault();toggleOrderMobileControl("search",{close:true});
+    }else if(event.target.closest("#orderToggleFilters,#orderFocusFilters,#orderToolbar")&&$("#orderToggleFilters")?.getAttribute("aria-expanded")==="true"){
+      event.preventDefault();toggleOrderMobileControl("filters",{close:true});
+    }
+  });
   ["#orderSearch","#orderStatusFilter","#orderSort"].forEach(selector=>$(selector)?.addEventListener("input",renderOrders));
   $("#orderScopeFilters")?.addEventListener("click",event=>{
     const button=event.target.closest("[data-order-scope]");

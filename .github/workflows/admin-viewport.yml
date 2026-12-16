@@ -32,3 +32,9 @@ jobs:
       - run: node manager-contact-browser.cjs
       - run: node cancelled-order-browser.cjs
       - run: node order-archive-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order-ui-evidence
+          path: order-ui-evidence/*.png
+          if-no-files-found: ignore
