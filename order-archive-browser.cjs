@@ -19,6 +19,7 @@ const script=take('const statusLabels=','let orders=')+take('const $=s=>','const
     const boot=new Function('orders',script+'\nconst renderStats=()=>renderFocusFilters(),openOrder=id=>window.openedOrder=id,quickStatus=()=>{throw Error("Synthetic settings must not write")};let currentOrderScope="active",currentOrderSmartFilter="all";document.querySelector("#dashboardView").hidden=false;document.querySelector("#loginView").hidden=true;document.querySelectorAll(".admin2-view").forEach(panel=>panel.hidden=panel.id!=="ordersTab");renderOrders();');
     boot(fixture);
    },{script,fixture});
+   assert.deepEqual(await page.locator('.admin2-view:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),['ordersTab']);
    const bar=page.locator('#orderScopeFilters'),archive=bar.locator('[data-order-scope=archive]'),active=bar.locator('[data-order-scope=active]');
    const ids=()=>page.locator('#ordersList [data-order]').evaluateAll(nodes=>nodes.map(n=>n.dataset.order));
    assert.deepEqual((await ids()).sort(),['ACTIVE','OLD']);
@@ -81,6 +82,8 @@ const script=take('const statusLabels=','let orders=')+take('const $=s=>','const
     assert.equal(await page.locator('#orderToolbar').isVisible(),false);
     assert.equal(await archive.getAttribute('aria-pressed'),'true');
    }
+   await page.evaluate(()=>{document.querySelector('#admin2Main').scrollTop=0;window.scrollTo(0,0)});
+   if(width<800)assert.ok(await page.locator('#ordersList [data-order]').first().evaluate(el=>el.getBoundingClientRect().top<innerHeight-150),'first archive card fits in initial viewport');
    await screenshot(page,engine.name(),width,'archive');
    await active.click();
    assert.deepEqual(await ids(),['OLD','ACTIVE']);
