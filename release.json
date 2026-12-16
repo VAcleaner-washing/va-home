@@ -1,14 +1,13 @@
 {
-  "version": "16.4.22",
+  "version": "16.4.23",
   "channel": "Stable",
-  "name": "ADMIN ORDER ARCHIVE",
+  "name": "COMPACT MOBILE ORDER CONTROLS",
   "date": "2026-12-16",
-  "base": "16.4.21",
+  "base": "16.4.22",
   "changes": [
-    "Orders open in Active. Archive contains terminal orders without deleting them and retains filters, search, sort and details.",
-    "Payment discrepancies on archived orders remain visible in Attention; status, shipment and payment data are not changed."
+    "Mobile order filters and search open independently while Active/Archive remains visible. Desktop controls are unchanged."
   ],
   "notes": [
-    "Admin presentation only. No database, order records, payment processing or public checkout changes."
+    "Admin presentation only; no order, payment or data changes."
   ]
 }
