@@ -2949,3 +2949,8 @@ body.admin-body:has(.admin2-expense-dialog[open]) .admin2-main{overflow-y:hidden
 .admin-body .admin-order-scopes button[aria-pressed="true"]{color:#ffe0a9;background:#251b10;border-color:#b98c51}
 .admin-body #ordersTab .admin-focus-filters{display:flex;flex-wrap:wrap;overflow:visible;margin:0 0 10px;padding:0}
 .admin-body #ordersTab .admin-focus-filters button{flex:0 1 auto;min-width:0;max-width:100%;min-height:44px;white-space:normal}
+
+.admin-body #orderDialog .admin-detail--copy{min-width:0}
+.admin-body #orderDialog .admin-detail-copy-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;min-width:0}
+.admin-body #orderDialog .admin-detail-copy-row strong{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.admin-body #orderDialog .admin-detail-copy-row .admin-detail-copy{display:grid;place-items:center;min-width:44px;min-height:44px;margin:0;padding:0}
