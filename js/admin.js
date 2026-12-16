@@ -1612,7 +1612,7 @@ function bind(){
     if(event.key!=="Escape")return;
     if(event.target.closest("#orderSearchGroup")&&$("#orderToggleSearch")?.getAttribute("aria-expanded")==="true"){
       event.preventDefault();toggleOrderMobileControl("search",{close:true});
-    }else if(event.target.closest("#orderFocusFilters,#orderToolbar")&&$("#orderToggleFilters")?.getAttribute("aria-expanded")==="true"){
+    }else if(event.target.closest("#orderToggleFilters,#orderFocusFilters,#orderToolbar")&&$("#orderToggleFilters")?.getAttribute("aria-expanded")==="true"){
       event.preventDefault();toggleOrderMobileControl("filters",{close:true});
     }
   });

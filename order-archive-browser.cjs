@@ -16,7 +16,7 @@ const script=take('const statusLabels=','let orders=')+take('const $=s=>','const
    const page=await browser.newPage({viewport:{width,height:840},hasTouch:width<800,isMobile:width<800});
    await page.route('**/*',r=>r.abort());await page.setContent(html);
    await page.evaluate(({script,fixture})=>{
-    const boot=new Function('orders',script+'\nconst renderStats=()=>renderFocusFilters(),openOrder=id=>window.openedOrder=id,quickStatus=()=>{throw Error("Synthetic settings must not write")};let currentOrderScope="active",currentOrderSmartFilter="all";document.querySelector("#dashboardView").hidden=false;document.querySelector("#loginView").hidden=true;document.querySelector("#ordersTab").hidden=false;renderOrders();');
+    const boot=new Function('orders',script+'\nconst renderStats=()=>renderFocusFilters(),openOrder=id=>window.openedOrder=id,quickStatus=()=>{throw Error("Synthetic settings must not write")};let currentOrderScope="active",currentOrderSmartFilter="all";document.querySelector("#dashboardView").hidden=false;document.querySelector("#loginView").hidden=true;document.querySelectorAll(".admin2-view").forEach(panel=>panel.hidden=panel.id!=="ordersTab");renderOrders();');
     boot(fixture);
    },{script,fixture});
    const bar=page.locator('#orderScopeFilters'),archive=bar.locator('[data-order-scope=archive]'),active=bar.locator('[data-order-scope=active]');
@@ -32,6 +32,11 @@ const script=take('const statusLabels=','let orders=')+take('const $=s=>','const
     assert.equal(await toolbar.isVisible(),false);
     assert.equal(await page.locator('#orderFocusFilters').isVisible(),false);
     assert.equal(await searches.getAttribute('aria-expanded'),'false');
+    await filters.focus();await page.keyboard.press('Enter');
+    assert.equal(await filters.getAttribute('aria-expanded'),'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await filters.getAttribute('aria-expanded'),'false');
+    assert.equal(await filters.evaluate(el=>el===document.activeElement),true);
     await searches.click(); assert.equal(await page.locator('#orderSearch').isVisible(),true);
     assert.equal(await page.locator('#orderSort').isVisible(),false);
     await page.locator('#orderSearch').fill('OLD'); assert.deepEqual(await ids(),['OLD']);
