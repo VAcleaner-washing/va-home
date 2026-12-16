@@ -7,7 +7,7 @@ const paymentMethodLabels={bank_transfer:"На рахунок",cash_on_delivery:
 const paymentStatusLabels={unpaid:"Не оплачено",pending:"Очікує банк",verification:"Перевіряємо",failed:"Не завершено",expired:"Прострочено",paid:"Оплачено",refunded:"Повернено"};
 const paymentEventLabels={created:"Рахунок створено",processing:"Банк перевіряє оплату",hold:"Кошти зарезервовано",success:"Оплату підтверджено",failure:"Оплату не завершено",failed:"Оплату не завершено",expired:"Рахунок прострочено",reversed:"Платіж скасовано",refunded:"Кошти повернено"};
 let orders=[],reviews=[],promos=[],releases=[],marketingPreferences=[],repeatCampaigns=[],discoveryCredits=[],paymentAttempts=[],paymentSettings=[],adminAudit=[],vahomeExpenses=[],activeOrder=null,activePromo=null,activeRelease=null,activeExpense=null,activeCustomerKey="",customer360ReturnState=null,customer360HistoryActive=false,customer360SkipRestore=false,orderDetailReturnState=null,orderDetailHistoryActive=false,orderDetailSkipRestore=false;
-let activeOrderAttempts=[],activeOrderEvents=[],currentOrderSmartFilter="all",adminSearchActiveIndex=-1,adminAutoSyncTimer=null,adminLoadPromise=null;
+let activeOrderAttempts=[],activeOrderEvents=[],currentOrderSmartFilter="all",currentOrderScope="active",adminSearchActiveIndex=-1,adminAutoSyncTimer=null,adminLoadPromise=null;
 const ADMIN_DATA_CACHE_KEY="vahome_admin_snapshot_v1",ADMIN_VERIFIED_KEY="vahome_admin_verified_v1",ADMIN_READ_TIMEOUT_MS=32000,ADMIN_AUTH_TIMEOUT_MS=38000,ADMIN_CACHE_MAX_AGE_MS=14*24*60*60*1000,ADMIN_VERIFIED_MAX_AGE_MS=7*24*60*60*1000,ADMIN_RECOVERY_DELAYS=[6000,20000,60000];
 let adminRefreshPromise=null,adminRecoveryTimer=0,adminRecoveryAttempt=0,adminResumeTimer=0,currentAdminUserId="",adminDataReady=false,lastSuccessfulSyncAt=0;
 const $=s=>document.querySelector(s);
@@ -259,9 +259,31 @@ function orderGuidance(order){
   if(status==="completed")return{tone:"success",title:"Посилку доставлено",detail:order.review_invitation_sent_at?"Запрошення залишити відгук уже надіслано.":"Клієнту можна надіслати запрошення залишити відгук.",action:null};
   return{tone:"muted",title:"Перевірте замовлення",detail:"Уточніть дані клієнта, оплату та спосіб доставки.",action:null};
 }
+function archivedOrder(order){
+  return ["cancelled","completed","delivered"].includes(String(order?.status||""))||effectiveOrderStatus(order)==="cancelled";
+}
+function orderListStatus(order){
+  if(order.status==="completed"||order.status==="delivered")return "completed";
+  return effectiveOrderStatus(order);
+}
+function archiveAttention(order){
+  if(!archivedOrder(order))return null;
+  const status=orderListStatus(order),payment=String(order.payment_status||"unpaid");
+  if(["shipped","completed","delivered"].includes(order.status)&&payment==="refunded")return "Перевірте відправлення після повернення коштів";
+  if(status==="cancelled"&&payment==="paid")return "Перевірте повернення оплати";
+  if(status==="cancelled"&&["pending","verification"].includes(payment))return "Перевірте незавершений платіж";
+  if(status==="completed"&&order.payment_method!=="cash_on_delivery"&&payment!=="paid")return "Перевірте оплату доставленого замовлення";
+  return null;
+}
+function attentionOrderGuidance(order){
+  const issue=archiveAttention(order);
+  return issue?{tone:"danger",title:issue,detail:"Статуси замовлення й оплати потребують ручної перевірки.",action:null}:orderGuidance(order);
+}
+function orderScopeRows(rows,scope){return rows.filter(order=>archivedOrder(order)===(scope==="archive"));}
 function orderPriority(order){
   const status=effectiveOrderStatus(order),payment=String(order.payment_status||"");
-  if(status==="cancelled"||status==="completed")return 0;
+  if(archiveAttention(order))return 102;
+  if(archivedOrder(order))return 0;
   if(isCardOrder(order)&&["failed","expired"].includes(payment))return 100;
   if(status==="new")return 92;
   if(status==="awaiting_payment"&&order.payment_method==="bank_transfer")return 88;
@@ -278,7 +300,7 @@ function createdToday(order){const d=new Date(order.created_at),n=new Date();ret
 function smartFilterMatch(order,filter){
   if(filter==="attention")return needsAttention(order);
   if(filter==="ready")return readyToShip(order);
-  if(filter==="payment")return hasPaymentIssue(order);
+  if(filter==="payment")return hasPaymentIssue(order)||Boolean(archiveAttention(order));
   if(filter==="today")return createdToday(order);
   return true;
 }
@@ -364,19 +386,28 @@ async function loadAll({silent=false}={}){
   try{return await adminLoadPromise;}finally{adminLoadPromise=null;}
 }
 function renderFocusFilters(){
-  const counts={all:orders.length,attention:orders.filter(needsAttention).length,ready:orders.filter(readyToShip).length,payment:orders.filter(hasPaymentIssue).length,today:orders.filter(createdToday).length};
-  const labels={all:"Усі",attention:"Потребують уваги",ready:"Готові до відправлення",payment:"Проблеми з оплатою",today:"Сьогодні"};
+  const scoped=orderScopeRows(orders,currentOrderScope);
+  const scopeHost=$("#orderScopeFilters");
+  const archived=orderScopeRows(orders,"archive").length;
+  if(scopeHost)for(const button of scopeHost.querySelectorAll("[data-order-scope]")){
+    const archive=button.dataset.orderScope==="archive",pressed=button.dataset.orderScope===currentOrderScope;
+    button.setAttribute("aria-pressed",String(pressed));
+    button.querySelector("strong").textContent=archive?archived:orders.length-archived;
+  }
+  const counts={all:scoped.length,attention:scoped.filter(needsAttention).length,ready:scoped.filter(o=>!archivedOrder(o)&&readyToShip(o)).length,payment:scoped.filter(o=>hasPaymentIssue(o)||archiveAttention(o)).length,today:scoped.filter(createdToday).length};
+  const labels={all:"Усі в розділі",attention:"Потребують уваги",...(currentOrderScope==="active"?{ready:"Готові до відправлення"}:{}),payment:"Проблеми з оплатою",today:"Сьогодні"};
   const host=$("#orderFocusFilters");
   if(host)host.innerHTML=Object.entries(labels).map(([key,label])=>`<button type="button" data-smart-filter="${key}" class="${currentOrderSmartFilter===key?"is-active":""}"><span>${esc(label)}</span><strong>${counts[key]}</strong></button>`).join("");
   const summary=$("#orderQueueSummary");
-  if(summary)summary.innerHTML=counts.attention?`<strong>${counts.attention}</strong> ${counts.attention===1?"замовлення потребує":"замовлень потребують"} уваги`:`<strong>Усе спокійно.</strong> Немає термінових замовлень.`;
+  const attentionTotal=orders.filter(needsAttention).length;
+  if(summary)summary.innerHTML=attentionTotal?`<strong>${attentionTotal}</strong> ${attentionTotal===1?"замовлення потребує":"замовлень потребують"} уваги`:`<strong>Усе спокійно.</strong> Немає термінових замовлень.`;
 }
 function renderStats(){
   const counts={new:0,awaiting_payment:0,paid:0,shipped:0,completed:0,cancelled:0};
-  orders.forEach(order=>{const status=effectiveOrderStatus(order);if(counts[status]!==undefined)counts[status]++;});
+  orders.forEach(order=>{const status=orderListStatus(order);if(counts[status]!==undefined)counts[status]++;});
   $("#ordersStats").innerHTML=Object.entries(counts).map(([s,n])=>`<button class="admin-stat" data-status-jump="${s}" type="button"><strong>${n}</strong><span>${statusLabels[s]}</span></button>`).join("");
   document.querySelectorAll("[data-status-jump]").forEach(button=>button.addEventListener("click",()=>{
-    currentOrderSmartFilter="all";$("#orderStatusFilter").value=button.dataset.statusJump;renderOrders();$("#ordersList").scrollIntoView({behavior:"smooth",block:"start"});
+    currentOrderSmartFilter="all";currentOrderScope=["cancelled","completed"].includes(button.dataset.statusJump)?"archive":"active";$("#orderStatusFilter").value=button.dataset.statusJump;renderOrders();$("#ordersList").scrollIntoView({behavior:"smooth",block:"start"});
   }));
   $("#ordersBadge").textContent=orders.filter(needsAttention).length||"";
   const now=new Date(),startDay=new Date(now.getFullYear(),now.getMonth(),now.getDate()),startWeek=new Date(startDay);startWeek.setDate(startDay.getDate()-6);const startMonth=new Date(now.getFullYear(),now.getMonth(),1);
@@ -396,13 +427,19 @@ function orderSort(rows){
 }
 function renderOrders(){
   renderStats();
-  const q=$("#orderSearch").value.trim().toLowerCase(),filter=$("#orderStatusFilter").value;
-  let list=orders.filter(o=>smartFilterMatch(o,currentOrderSmartFilter)&&(!filter||effectiveOrderStatus(o)===filter)&&(!q||[o.client_order_id,o.customer_name,o.customer_phone,o.customer_email,o.customer_city,o.delivery_details,orderItemSummary(o)].join(" ").toLowerCase().includes(q)));
+  const statusFilter=$("#orderStatusFilter");
+  for(const option of statusFilter.options)option.disabled=option.hidden=Boolean(option.value)&&(["completed","cancelled"].includes(option.value)!==(currentOrderScope==="archive"));
+  if(statusFilter.selectedOptions[0]?.hidden)statusFilter.value="";
+  const q=$("#orderSearch").value.trim().toLowerCase(),filter=statusFilter.value;
+  let list=orderScopeRows(orders,currentOrderScope).filter(o=>smartFilterMatch(o,currentOrderSmartFilter)&&(!filter||orderListStatus(o)===filter)&&(!q||[o.client_order_id,o.customer_name,o.customer_phone,o.customer_email,o.customer_city,o.delivery_details,orderItemSummary(o)].join(" ").toLowerCase().includes(q)));
   list=orderSort(list);
   $("#ordersEmpty").hidden=!!list.length;
+  $("#ordersEmpty").textContent=q||filter||currentOrderSmartFilter!=="all"?"За цими умовами замовлень не знайдено.":currentOrderScope==="archive"?"В архіві ще немає замовлень.":"Активних замовлень немає.";
   $("#ordersList").innerHTML=list.map(o=>{
-    const cardPayment=isCardOrder(o),displayedStatus=effectiveOrderStatus(o),bank=cardPayment?cardPaymentUi(o):null,guidance=orderGuidance(o),quick=[];
-    if(cardPayment){
+    const cardPayment=isCardOrder(o),displayedStatus=orderListStatus(o),bank=cardPayment?cardPaymentUi(o):null,guidance=attentionOrderGuidance(o),quick=[];
+    if(archivedOrder(o)){
+      // Preserve history; terminal rows never offer a new fulfilment action.
+    }else if(cardPayment){
       if(o.payment_status==="paid"&&displayedStatus==="paid")quick.push('<button data-quick-status="shipped">Відправлено</button>');
       if(o.payment_status==="paid"&&displayedStatus==="shipped")quick.push('<button data-quick-status="completed">Доставлено + відгук</button>');
     }else if(o.payment_method==="cash_on_delivery"){
@@ -517,8 +554,8 @@ function renderOrderDialog({loading=false}={}){
     </header>
     <section class="admin-next-step admin-next-step--${guidance.tone}"><div><p class="eyebrow">Наступний крок</p><h3>${esc(guidance.title)}</h3><p>${esc(guidance.detail)}</p></div>${guidance.action?`<button class="btn btn-primary" type="button" data-dialog-primary-status="${guidance.action.status}">${esc(guidance.action.label)}</button>`:""}</section>
     <section class="admin-order-section"><div class="admin-order-section__head"><div><p class="eyebrow">Клієнт і доставка</p><h3>${esc(activeOrder.customer_name)}</h3></div><div class="admin-contact-actions"><a href="tel:${esc(normalizePhone(activeOrder.customer_phone))}">Подзвонити</a><a href="mailto:${esc(activeOrder.customer_email)}">Написати</a></div></div><div class="admin-detail-grid admin-detail-grid--premium">
-      <div class="admin-detail"><span>Телефон</span><strong>${esc(activeOrder.customer_phone)}</strong><button type="button" data-copy="${esc(activeOrder.customer_phone)}" data-copy-label="Телефон скопійовано">Копіювати</button></div>
-      <div class="admin-detail"><span>Email</span><strong>${esc(activeOrder.customer_email)}</strong><button type="button" data-copy="${esc(activeOrder.customer_email)}" data-copy-label="Email скопійовано">Копіювати</button></div>
+      <div class="admin-detail admin-detail--copy"><span>Телефон</span><div class="admin-detail-copy-row"><strong>${esc(activeOrder.customer_phone)||"—"}</strong>${activeOrder.customer_phone?`<button type="button" class="admin-detail-copy" aria-label="Копіювати телефон" title="Копіювати телефон" data-copy="${esc(activeOrder.customer_phone)}" data-copy-label="Телефон скопійовано"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>`:""}</div></div>
+      <div class="admin-detail admin-detail--copy"><span>Email</span><div class="admin-detail-copy-row"><strong>${esc(activeOrder.customer_email)||"—"}</strong>${activeOrder.customer_email?`<button type="button" class="admin-detail-copy" aria-label="Копіювати email" title="Копіювати email" data-copy="${esc(activeOrder.customer_email)}" data-copy-label="Email скопійовано"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>`:""}</div></div>
       <div class="admin-detail admin-detail--wide"><span>Доставка</span><strong>${esc(activeOrder.delivery_method||"Нова пошта")}</strong><p>${esc([activeOrder.customer_city,activeOrder.delivery_details].filter(Boolean).join(", ")||"Дані доставки не вказані")}</p></div>
       ${activeOrder.tracking_number&&!cancelled?`<div class="admin-detail admin-detail--wide admin-delivery-live"><span>Нова пошта</span><strong>${esc(activeOrder.nova_poshta_status_text||"Очікуємо першу автоматичну перевірку")}</strong><p>${activeOrder.nova_poshta_checked_at?`Оновлено ${esc(date(activeOrder.nova_poshta_checked_at))}`:"Перевіряємо кожні 30 хвилин після відправлення."}</p></div>`:""}
       <div class="admin-detail"><span>Персональні пропозиції</span><strong>${activeOrder.marketing_consent?"Згода надана":"Без згоди"}</strong></div>
@@ -546,8 +583,8 @@ function renderOrderDialog({loading=false}={}){
   $("#orderDialogContent").querySelectorAll("[data-copy]").forEach(button=>button.addEventListener("click",()=>copyText(button.dataset.copy,button.dataset.copyLabel)));
   $("#orderDialogContent").querySelectorAll("[data-dialog-primary-status]").forEach(button=>button.addEventListener("click",async()=>{const select=$("#editStatus");select.value=button.dataset.dialogPrimaryStatus;await saveOrderStatusImmediately();}));
 }
-function captureOrderDetailReturnState(){const main=$("#admin2Main");return{view:activeAdmin2View,scrollTop:main?.scrollTop||0,orderSearch:$("#orderSearch")?.value||"",orderStatus:$("#orderStatusFilter")?.value||"",orderSort:$("#orderSort")?.value||"",smartFilter:currentOrderSmartFilter};}
-function restoreOrderDetailReturnState(){const state=orderDetailReturnState;orderDetailReturnState=null;if(!state)return;if(activeAdmin2View!==state.view)activateAdmin2View(state.view,{updateHash:false});if(state.view==="orders"){const search=$("#orderSearch"),status=$("#orderStatusFilter"),sort=$("#orderSort");if(search)search.value=state.orderSearch||"";if(status)status.value=state.orderStatus||"";if(sort)sort.value=state.orderSort||"priority";currentOrderSmartFilter=state.smartFilter||"all";renderOrders();}const main=$("#admin2Main");if(main)requestAnimationFrame(()=>{main.scrollTop=Number(state.scrollTop||0);main.scrollLeft=0;});}
+function captureOrderDetailReturnState(){const main=$("#admin2Main");return{view:activeAdmin2View,scrollTop:main?.scrollTop||0,orderSearch:$("#orderSearch")?.value||"",orderStatus:$("#orderStatusFilter")?.value||"",orderSort:$("#orderSort")?.value||"",smartFilter:currentOrderSmartFilter,scope:currentOrderScope};}
+function restoreOrderDetailReturnState(){const state=orderDetailReturnState;orderDetailReturnState=null;if(!state)return;if(activeAdmin2View!==state.view)activateAdmin2View(state.view,{updateHash:false});if(state.view==="orders"){const search=$("#orderSearch"),status=$("#orderStatusFilter"),sort=$("#orderSort");if(search)search.value=state.orderSearch||"";if(status)status.value=state.orderStatus||"";if(sort)sort.value=state.orderSort||"priority";currentOrderSmartFilter=state.smartFilter||"all";currentOrderScope=state.scope||"active";renderOrders();}const main=$("#admin2Main");if(main)requestAnimationFrame(()=>{main.scrollTop=Number(state.scrollTop||0);main.scrollLeft=0;});}
 function closeOrderDetail({viaHistory=true,restore=true}={}){const dialog=$("#orderDialog");if(viaHistory&&orderDetailHistoryActive&&history.state?.adminDetail==="order"){history.back();return;}orderDetailSkipRestore=!restore;if(dialog?.open)dialog.close();else if(restore)restoreOrderDetailReturnState();}
 async function openOrder(id,{pushHistory=true}={}){
   activeOrder=orders.find(o=>String(o.id)===String(id));if(!activeOrder)return;
@@ -857,7 +894,7 @@ function renderOverviewAttention(){const host=$("#overviewAttention");if(!host)r
 function renderOverviewOrders(){const host=$("#overviewOrders");if(!host)return;host.innerHTML=orders.slice(0,5).map(order=>`<div class="admin2-mini-row" data-order-open="${esc(order.id)}"><div><strong>${esc(order.client_order_id)} · ${esc(order.customer_name)}</strong><span>${esc(orderItemSummary(order))} · ${shortDate(order.created_at)}</span></div><em>${money(order.total_amount)}</em></div>`).join("")||'<div class="admin2-search-empty">Замовлень ще немає.</div>';host.querySelectorAll("[data-order-open]").forEach(el=>el.onclick=()=>openOrder(el.dataset.orderOpen));}
 function renderOverviewProducts(){const host=$("#overviewTopProducts");if(!host)return;const rows=productSales().slice(0,5),max=Math.max(1,...rows.map(r=>r.qty));host.innerHTML=rows.map(row=>`<div class="admin2-product-bar"><header><strong>${esc(row.product.name)}</strong><span>${row.qty} шт · ${money(row.revenue)}</span></header><i style="--value:${Math.round(row.qty/max*100)}%"></i></div>`).join("")||'<div class="admin2-search-empty">Дані з’являться після продажів.</div>';}
 function renderOverviewPaymentMix(){const host=$("#overviewPayments");if(!host)return;const valid=orders.filter(o=>effectiveOrderStatus(o)!=="cancelled"),counts={card_online:0,bank_transfer:0,cash_on_delivery:0};valid.forEach(o=>{if(o.payment_method in counts)counts[o.payment_method]++;});const labels={card_online:"Карткою онлайн",bank_transfer:"На рахунок",cash_on_delivery:"При отриманні"};host.innerHTML=`<div class="admin2-payment-mix">${Object.entries(counts).map(([key,n])=>`<div class="admin2-payment-mix-row"><span>${labels[key]}</span><strong>${n} · ${valid.length?Math.round(n/valid.length*100):0}%</strong></div>`).join("")}</div>`;}
-function buildAttentionItems(){const out=[];orders.filter(needsAttention).forEach(order=>{const guidance=orderGuidance(order),score=orderPriority(order);out.push({kind:"order",id:order.id,title:`${order.client_order_id} · ${guidance.title}`,detail:`${order.customer_name} · ${orderItemSummary(order)} · ${money(order.total_amount)}`,action:"Відкрити",tone:guidance.tone,at:order.created_at,priority:score>=95?"critical":"high",score});});repeatCampaigns.filter(r=>r.status==="failed").forEach(r=>out.push({kind:"marketing",id:r.id,title:"Не відправилась repeat-кампанія",detail:r.customer_email||"Перевірте журнал кампанії",action:"Маркетинг",tone:"danger",at:r.updated_at||r.created_at,priority:"high",score:66}));reviews.filter(r=>r.status==="pending").forEach(r=>out.push({kind:"review",id:r.id,title:`Новий відгук · ${r.product_slug}`,detail:`${r.customer_name} · ${Number(r.rating||0)}/5`,action:"Модерувати",tone:"warning",at:r.created_at,priority:"normal",score:40}));return out.sort((a,b)=>(b.score||0)-(a.score||0)||new Date(a.at)-new Date(b.at));}
+function buildAttentionItems(){const out=[];orders.filter(needsAttention).forEach(order=>{const guidance=attentionOrderGuidance(order),score=orderPriority(order);out.push({kind:"order",id:order.id,title:`${order.client_order_id} · ${guidance.title}`,detail:`${order.customer_name} · ${orderItemSummary(order)} · ${money(order.total_amount)}`,action:"Відкрити",tone:guidance.tone,at:order.created_at,priority:score>=95?"critical":"high",score});});repeatCampaigns.filter(r=>r.status==="failed").forEach(r=>out.push({kind:"marketing",id:r.id,title:"Не відправилась repeat-кампанія",detail:r.customer_email||"Перевірте журнал кампанії",action:"Маркетинг",tone:"danger",at:r.updated_at||r.created_at,priority:"high",score:66}));reviews.filter(r=>r.status==="pending").forEach(r=>out.push({kind:"review",id:r.id,title:`Новий відгук · ${r.product_slug}`,detail:`${r.customer_name} · ${Number(r.rating||0)}/5`,action:"Модерувати",tone:"warning",at:r.created_at,priority:"normal",score:40}));return out.sort((a,b)=>(b.score||0)-(a.score||0)||new Date(a.at)-new Date(b.at));}
 function bindAttentionClicks(host=document){host.querySelectorAll("[data-attention-kind]").forEach(el=>el.onclick=()=>{const kind=el.dataset.attentionKind,id=el.dataset.attentionId;if(kind==="order")openOrder(id);else if(kind==="review")activateAdmin2View("reviews");else if(kind==="marketing")activateAdmin2View("marketing");});}
 function renderAttention(){
   const list=buildAttentionItems(),host=$("#attentionList"),empty=$("#attentionEmpty"),summary=$("#attentionSummary");
@@ -1545,6 +1582,14 @@ function bind(){
   $("#logoutBtn").addEventListener("click",async()=>{clearAdminSnapshot();clearVerifiedAdmin();currentAdminUserId="";adminDataReady=false;lastSuccessfulSyncAt=0;resetAdminRecovery();await sb.auth.signOut({scope:"local"}).catch(()=>{});showLogin();});
   $("#refreshBtn").addEventListener("click",()=>loadAll().catch(()=>{}));installAdminRecoveryEvents();startAdminAutoSync();
   ["#orderSearch","#orderStatusFilter","#orderSort"].forEach(selector=>$(selector)?.addEventListener("input",renderOrders));
+  $("#orderScopeFilters")?.addEventListener("click",event=>{
+    const button=event.target.closest("[data-order-scope]");
+    if(!button||button.dataset.orderScope===currentOrderScope)return;
+    currentOrderScope=button.dataset.orderScope;
+    currentOrderSmartFilter="all";
+    $("#orderStatusFilter").value="";
+    renderOrders();
+  });
   $("#orderFocusFilters")?.addEventListener("click",event=>{
     const button=event.target.closest("[data-smart-filter]");if(!button)return;
     currentOrderSmartFilter=button.dataset.smartFilter||"all";

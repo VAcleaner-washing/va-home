@@ -6,14 +6,15 @@ const between=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.inde
 const css=fs.readFileSync('css/core.css','utf8')+'\n'+fs.readFileSync('css/site-admin.css','utf8');
 const html=fs.readFileSync('admin/index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'').replace('</head>','<style>'+css+'</style></head>');
 const actualHandlers=source.split('\n').find(line=>line.includes('$("#adminConfirmCancel")?.addEventListener'));
-const script=between('const statusLabels=','let orders=')+between('const $=s=>','const repeatStatusLabels=')+between('let confirmResolver=','async function getAdminAccessToken')+between('function isCardOrder','function orderPriority')+between('function paymentEventLabel','async function loadOrderPaymentHistory')+between('function orderPaymentPanel','function captureOrderDetailReturnState')+between('async function saveOrderStatusImmediately','async function refreshCardPaymentStatus')+between('async function saveOrder(){','function promoStatus')+actualHandlers;
+const script=between('const statusLabels=','let orders=')+between('const $=s=>','const repeatStatusLabels=')+between('let confirmResolver=','async function getAdminAccessToken')+between('function isCardOrder','function orderPriority')+between('function paymentEventLabel','async function loadOrderPaymentHistory')+between('function orderPaymentPanel','function captureOrderDetailReturnState')+between('async function saveOrderStatusImmediately','async function refreshCardPaymentStatus')+between('async function saveOrder(){','function promoStatus')+between('async function copyText','async function requireAdmin')+actualHandlers;
 const mocks=`
-let activeOrder,activeOrderAttempts=[],activeOrderEvents=[],requests=[];
-const applyUpdatedOrder=data=>{activeOrder={...data}},renderOrders=()=>{},announceOrderResult=()=>{},toast=()=>{},copyText=()=>{},sendStatusEmail=()=>{},refreshCardPaymentStatus=()=>{},syncDeliveryStatus=()=>{};
+let activeOrder,activeOrderAttempts=[],activeOrderEvents=[],requests=[],clipboardWrites=[],clipboardFeedback=[];
+Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>clipboardWrites.push(value)}});
+const applyUpdatedOrder=data=>{activeOrder={...data}},renderOrders=()=>{},announceOrderResult=()=>{},toast=text=>clipboardFeedback.push(text),sendStatusEmail=()=>{},refreshCardPaymentStatus=()=>{},syncDeliveryStatus=()=>{};
 const adminOrderRequest=async payload=>{requests.push({...payload});return {order:{...activeOrder,...('status'in payload?{status:payload.status}:{}),...('tracking_number'in payload?{tracking_number:payload.tracking_number}:{}),...('admin_note'in payload?{admin_note:payload.admin_note}:{})}}};
-window.testOrder={set(order){activeOrder=order;renderOrderDialog();if(!$("#orderDialog").open)$("#orderDialog").showModal()},requests,confirm:premiumConfirm};
+window.testOrder={set(order){activeOrder=order;renderOrderDialog();if(!$("#orderDialog").open)$("#orderDialog").showModal()},requests,clipboardWrites,clipboardFeedback,confirm:premiumConfirm};
 `;
-const fixture={id:7,client_order_id:'TEST',customer_name:'Test',customer_email:'test@example.com',customer_phone:'000',created_at:'2026-12-15T10:00:00Z',total_amount:150,items:[],status:'awaiting_payment',payment_method:'card_online',payment_status:'expired',tracking_number:'20400000000123'};
+const fixture={id:7,client_order_id:'TEST',customer_name:'Test',customer_email:'synthetic-'+ 'verylong'.repeat(12) + '@example.invalid',customer_phone:'000',created_at:'2026-12-15T10:00:00Z',total_amount:150,items:[],status:'awaiting_payment',payment_method:'card_online',payment_status:'expired',tracking_number:'20400000000123'};
 (async()=>{
  for(const engine of [chromium,webkit]){
   const browser=await engine.launch();
@@ -23,6 +24,21 @@ const fixture={id:7,client_order_id:'TEST',customer_name:'Test',customer_email:'
    await page.route('**/*',r=>r.abort());await page.setContent(html);
    await page.evaluate('(()=>{'+script+'\n'+mocks+'})()');
    await page.evaluate(order=>window.testOrder.set(order),fixture);
+   const rows=page.locator('.admin-detail-copy-row');
+   assert.equal(await rows.count(),2);
+   for(const [i,name] of ['Копіювати телефон','Копіювати email'].entries()){
+    const row=rows.nth(i),button=row.getByRole('button',{name,exact:true});
+    const fit=await row.evaluate(el=>{
+     const value=el.querySelector('strong'),button=el.querySelector('button'),outer=el.getBoundingClientRect(),v=value.getBoundingClientRect(),b=button.getBoundingClientRect();
+     return b.width>=44&&b.height>=44&&b.left>=v.right+4&&b.right<=outer.right+1&&v.top<=b.bottom&&value.scrollWidth<=value.clientWidth+1;
+    });
+    assert.ok(fit,`copy aligned without clipping at ${width}`);
+    await button.click();
+   }
+   assert.deepEqual(await page.evaluate(()=>window.testOrder.clipboardWrites),[fixture.customer_phone,fixture.customer_email]);
+   assert.deepEqual(await page.evaluate(()=>window.testOrder.clipboardFeedback),['Телефон скопійовано','Email скопійовано']);
+   assert.equal(await page.getByRole('link',{name:'Подзвонити',exact:true}).getAttribute('href'),'tel:'+fixture.customer_phone);
+   assert.equal(await page.getByRole('link',{name:'Написати',exact:true}).getAttribute('href'),'mailto:'+fixture.customer_email);
    await page.locator('#editStatus').selectOption('cancelled');
    await page.locator('#adminConfirmDialog').waitFor({state:'visible'});
    assert.equal((await page.locator('#adminConfirmCancel').textContent()).trim(),'Не скасовувати');
