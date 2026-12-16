@@ -8,5 +8,5 @@ test('manager contact links are exact and preserve existing contacts',()=>{
  for(const f of ['contacts.html','js/main.js']){const s=read(f);assert.ok(s.includes('https://instagram.com/va_home.aroma'));assert.ok(s.includes('tel:+380953919569'));assert.ok(s.includes('mailto:vahome.aroma@gmail.com'));}
  assert.match(read('contacts.html'),/contact-card reveal" href="https:\/\/t\.me\/AnanassyAnn" rel="noopener noreferrer" target="_blank"/);
  assert.match(read('js/admin.js'),/Telegram · менеджер.*@AnanassyAnn/);
- assert.equal(JSON.parse(read('release.json')).version,'16.4.21');
+ assert.equal(JSON.parse(read('release.json')).version,'16.4.22');
 });

@@ -2942,3 +2942,10 @@ body.admin-body:has(.admin2-expense-dialog[open]) .admin2-main{overflow-y:hidden
   .admin2-confirm-actions{grid-template-columns:minmax(0,1fr)}
   .admin2-confirm-actions .btn{width:100%}
 }
+
+/* Orders: the primary Active/Archive control always fits without horizontal scrolling. */
+.admin-body .admin-order-scopes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:440px;margin:0 0 10px}
+.admin-body .admin-order-scopes button{display:flex;justify-content:center;align-items:center;gap:8px;min-width:0;min-height:44px;padding:6px 8px;border:1px solid #494136;border-radius:9px;color:#e8dfd1;background:#15120e}
+.admin-body .admin-order-scopes button[aria-pressed="true"]{color:#ffe0a9;background:#251b10;border-color:#b98c51}
+.admin-body #ordersTab .admin-focus-filters{display:flex;flex-wrap:wrap;overflow:visible;margin:0 0 10px;padding:0}
+.admin-body #ordersTab .admin-focus-filters button{flex:0 1 auto;min-width:0;max-width:100%;min-height:44px;white-space:normal}

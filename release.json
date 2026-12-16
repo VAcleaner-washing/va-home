@@ -1,13 +1,14 @@
 {
-  "version": "16.4.21",
+  "version": "16.4.22",
   "channel": "Stable",
-  "name": "ADMIN CANCELLED ORDER POLISH",
-  "date": "2026-12-15",
-  "base": "16.4.20",
+  "name": "ADMIN ORDER ARCHIVE",
+  "date": "2026-12-16",
+  "base": "16.4.21",
   "changes": [
-    "Cancellation confirmation labels fit on narrow screens and distinguish keeping the order from cancelling it.",
-    "Cancelled and refunded orders no longer offer editable TTN or shipment checks; prior TTN remains read-only.",
-    "Cancelled order saves omit tracking_number and status, retain note and existing manual payment handling."
+    "Orders open in Active. Archive contains terminal orders without deleting them and retains filters, search, sort and details.",
+    "Payment discrepancies on archived orders remain visible in Attention; status, shipment and payment data are not changed."
   ],
-  "notes": ["No database, order records, payment processing or public checkout changes."]
+  "notes": [
+    "Admin presentation only. No database, order records, payment processing or public checkout changes."
+  ]
 }

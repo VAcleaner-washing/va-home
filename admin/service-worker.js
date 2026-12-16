@@ -1,4 +1,4 @@
-const VERSION = "1.0.0-16.4.21";
+const VERSION = "1.0.0-16.4.22";
 const CACHE_PREFIX = "vahome-admin-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${VERSION}`;
 
@@ -12,12 +12,12 @@ const SHELL_ASSETS = [
   "/admin/pwa/icon-maskable-512.png",
   "/admin/pwa/apple-touch-icon.png",
   "/css/core.css?v=16.4.18",
-  "/css/site-admin.css?v=16.4.21",
+  "/css/site-admin.css?v=16.4.22",
   "/js/config.js?v=16.4.20",
   "/js/products.js?v=16.4.18",
-  "/js/admin.js?v=16.4.21",
+  "/js/admin.js?v=16.4.22",
   "/js/motion.js?v=16.4.18",
-  "/admin/pwa.js?v=16.4.21"
+  "/admin/pwa.js?v=16.4.22"
 ];
 
 function shouldBypassRequest(request, url) {
