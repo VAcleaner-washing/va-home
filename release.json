@@ -1,13 +1,13 @@
 {
-  "version": "16.4.23",
+  "version": "16.4.24",
   "channel": "Stable",
-  "name": "COMPACT MOBILE ORDER CONTROLS",
-  "date": "2026-12-16",
-  "base": "16.4.22",
+  "name": "MOBILE MENU FOOTER",
+  "date": "2026-12-23",
+  "base": "16.4.23",
   "changes": [
-    "Mobile order filters and search open independently while Active/Archive remains visible. Desktop controls are unchanged."
+    "Public mobile drawer footer has three aligned link pairs and minimum 44px touch targets."
   ],
   "notes": [
-    "Admin presentation only; no order, payment or data changes."
+    "Versioned public stylesheet URLs refresh on next navigation. No forced reload, admin, order, payment or data changes."
   ]
 }
