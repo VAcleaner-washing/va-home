@@ -70,17 +70,18 @@ const pages=[
  "scent-guide.html",
  "thank-you.html"
 ];
-const oldURL='https://fixture.invalid/css/core.css?v=16.4.18';
-const newURL='https://fixture.invalid/css/core.css?v=16.4.24';
+const oldURL='https://fixture.invalid/css/core.css?v=16.4.24';
+const newURL='https://fixture.invalid/css/core.css?v=16.4.25';
 
 test('all shared public menu pages use the new exact stylesheet cache key',()=>{
  assert.equal(pages.length,68);
- assert.equal(JSON.parse(fs.readFileSync('release.json','utf8')).version,'16.4.24');
+ assert.equal(JSON.parse(fs.readFileSync('release.json','utf8')).version,'16.4.25');
  for(const page of pages){
   const html=fs.readFileSync(page,'utf8');
-  assert.equal((html.match(/css\/core\.css\?v=16\.4\.24/g)||[]).length,1,page);
+  assert.equal((html.match(/css\/core\.css\?v=16\.4\.25/g)||[]).length,1,page);
+  assert.ok(!html.includes('css/core.css?v=16.4.24'),page);
   assert.ok(!html.includes('css/core.css?v=16.4.18'),page);
-  assert.match(html,/<meta content="16\.4\.24" name="va-home-release"\/>/,page);
+  assert.match(html,/<meta content="16\.4\.25" name="va-home-release"\/>/,page);
  }
  assert.ok(fs.readFileSync('admin/index.html','utf8').includes('css/core.css?v=16.4.18'));
 });
