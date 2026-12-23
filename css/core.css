@@ -3243,7 +3243,8 @@ body > footer {
 @media (max-width: 760px) {
   .mobile-menu__nav {
     justify-content: flex-start;
-    gap: .35rem;
+    gap: .35rem; /* fallback for older viewport implementations */
+    gap: clamp(.35rem, calc(4svh - 1.4rem), .85rem);
     padding-block: .35rem .75rem;
   }
 

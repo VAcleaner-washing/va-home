@@ -1,13 +1,13 @@
 {
-  "version": "16.4.24",
+  "version": "16.4.25",
   "channel": "Stable",
-  "name": "MOBILE MENU FOOTER",
+  "name": "MOBILE MENU SPACING",
   "date": "2026-12-23",
-  "base": "16.4.23",
+  "base": "16.4.24",
   "changes": [
-    "Public mobile drawer footer has three aligned link pairs and minimum 44px touch targets."
+    "Responsive spacing between public mobile navigation links, with compact layout retained on short screens."
   ],
   "notes": [
-    "Versioned public stylesheet URLs refresh on next navigation. No forced reload, admin, order, payment or data changes."
+    "Versioned public stylesheet refreshes on next navigation; footer, typography, admin, order, payment and data logic unchanged."
   ]
 }
